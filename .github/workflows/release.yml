@@ -1,15 +1,17 @@
 name: Release
 
-# Pushing a tag like v0.1.0 builds everything and leaves it in a draft release: torchio.exe in a 7z, the per-user
-# installer, and the AppImage with the .zsync file that lets Gear Lever and AppImageUpdate find the next release.
-# The draft is published by hand, after trying the files. The notes come from .github/release-notes.md.
+# Pushing a tag like v0.1.0, or running this by hand with a tag name, builds everything and leaves it in a draft
+# release: torchio.exe in a 7z, the per-user installer, and the AppImage with the .zsync file that lets Gear Lever
+# and AppImageUpdate find the next release. Run by hand, it builds the branch it is started on and the tag is made
+# on that commit when the draft is published. The draft is published by hand, after trying the files. The notes
+# come from .github/release-notes.md.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to build (e.g. v0.1.0)"
+        description: "Tag of the release (e.g. v0.1.0)"
         required: true
 
 permissions:
@@ -23,8 +25,6 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
       - uses: dtolnay/rust-toolchain@stable
       - name: dav1d
         shell: pwsh
@@ -60,8 +60,6 @@ jobs:
       SYSTEM_DEPS_DAV1D_LINK: static
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
       - uses: dtolnay/rust-toolchain@stable
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y nasm meson ninja-build zsync
@@ -81,8 +79,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
       - uses: actions/download-artifact@v4
         with:
           path: out
@@ -93,5 +89,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" out/* --clobber
           else
-            gh release create "$TAG" out/* --draft --title "Torchio ${TAG#v}" --notes-file .github/release-notes.md
+            gh release create "$TAG" out/* --draft --target "$GITHUB_SHA" --title "Torchio ${TAG#v}" --notes-file .github/release-notes.md
           fi
