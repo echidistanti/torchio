@@ -1,0 +1,137 @@
+//! Every word the window shows, in one place, so another language can be added later. Buttons, titles and menu
+//! items use title-style capitalization, as Apple's guidelines ask; a button that opens a dialog ends with "…".
+
+pub const APP_NAME: &str = "Torchio";
+
+pub const MINIMIZE: &str = "Minimize";
+pub const MAXIMIZE: &str = "Maximize";
+pub const RESTORE: &str = "Restore";
+pub const CLOSE_WINDOW: &str = "Close";
+
+pub const FILES: &str = "Files";
+pub const ADD_FILES: &str = "Add Files…";
+pub const ADD_FOLDER: &str = "Add Folder…";
+pub const ADD_FILES_TIP: &str = "ZIP, CBZ, RAR, CBR or EPUB (Ctrl+O)";
+pub const ADD_FOLDER_TIP: &str =
+    "Every comic archive in a folder and its subfolders (Ctrl+Shift+O)";
+pub const CLEAR_FINISHED: &str = "Clear Finished";
+pub const REMOVE: &str = "Remove from the list";
+pub const DISMISS: &str = "Dismiss";
+
+pub const EMPTY_TITLE: &str = "Add Comics to Optimize";
+pub const EMPTY_BODY: &str = "ZIP, CBZ, RAR, CBR and EPUB. Torchio writes a new, smaller file; the originals stay as they are.";
+pub const EMPTY_PASTE: &str = "You can also paste file paths with Ctrl+V.";
+pub const EMPTY_PASTE_DROP: &str =
+    "You can also drop files here, or paste their paths with Ctrl+V.";
+pub const DROP_HERE: &str = "Drop to Add";
+
+pub const PICK_FILES: &str = "Choose Comic Archives";
+pub const PICK_FOLDER: &str = "Choose a Folder of Comics";
+pub const PICK_OUT_DIR: &str = "Choose Where to Save";
+pub const ARCHIVES: &str = "Comic archives";
+
+pub const SIZE: &str = "Page Size";
+pub const SIZE_HELP: &str = "Pages are scaled down to fit inside this box, never up.";
+pub const CUSTOM: &str = "Custom";
+pub const ORIGINAL_SIZE: &str = "Original";
+pub const NO_RESIZE: &str = "No resizing";
+pub const WIDTH: &str = "Width";
+pub const HEIGHT: &str = "Height";
+
+pub const FORMAT: &str = "Image Format";
+pub const KEEP: &str = "Keep";
+pub const FORMAT_JPEG: &str = "Small files that open in every reader.";
+pub const FORMAT_WEBP: &str = "Lossless: exact pages, larger files, slow to write.";
+pub const FORMAT_AVIF: &str =
+    "The smallest files; slower to write, and older readers can't open them.";
+pub const FORMAT_PNG: &str = "Lossless and the largest files. For pages that must stay exact.";
+pub const FORMAT_ORIGINAL: &str = "Each page keeps its own format.";
+pub const ANIMATED_NOTE: &str = "Animated GIF and WebP pages always become animated WebP.";
+
+pub const QUALITY: &str = "Quality";
+pub const QUALITY_HELP: &str =
+    "Higher keeps more detail and makes larger files. 85 is a good start.";
+pub const QUALITY_OFF_WEBP: &str = "WebP pages are lossless, so there is no quality to set.";
+pub const QUALITY_OFF_PNG: &str = "PNG pages are lossless, so there is no quality to set.";
+pub const QUALITY_OFF_AVIF: &str = "AVIF pages use a fixed quality.";
+pub const QUALITY_OFF_KEEP: &str = "With Original size and Keep, pages are copied as they are.";
+
+pub const CUSTOMIZE: &str = "Customize";
+pub const SAVE_TO: &str = "Save To";
+pub const NEXT_TO_ORIGINALS: &str = "Next to the originals";
+pub const ANOTHER_FOLDER: &str = "In this folder:";
+pub const CHOOSE: &str = "Choose…";
+pub const ENDING: &str = "File Name Ending";
+pub const IF_EXISTS: &str = "If the File Exists";
+pub const EXISTS_SKIP: &str = "Skip It";
+pub const EXISTS_REPLACE: &str = "Replace It";
+pub const EXISTS_KEEP_BOTH: &str = "Keep Both (Add a Number)";
+pub const FILTER: &str = "Resize Filter";
+pub const FILTER_CATMULL: &str = "Sharp (Catmull-Rom)";
+pub const FILTER_BILINEAR: &str = "Smooth and Fast (Bilinear)";
+pub const FILTER_LANCZOS: &str = "Most Detail, Slowest (Lanczos3)";
+pub const THREADS: &str = "Processor Cores";
+pub const ANIMATED: &str = "Animated Pages";
+pub const ANIM_KEEP_SMALLER: &str = "Keep the original when it's smaller";
+pub const ANIM_KEYFRAMES: &str = "Add regular keyframes (faster to skip through)";
+pub const RESET: &str = "Reset to Defaults";
+
+pub const OPTIMIZE: &str = "Optimize";
+pub const OPTIMIZE_TIP: &str = "Shrink every file not done yet (Ctrl+Enter)";
+pub const OPTIMIZING: &str = "Optimizing…";
+pub const STOP: &str = "Stop";
+pub const STOP_TIP: &str = "Stop after the pages in progress. Finished files stay. (Esc)";
+pub const STOPPING: &str = "Stopping…";
+
+pub const WAITING: &str = "Waiting";
+pub const SKIPPED: &str = "Skipped";
+pub const SKIPPED_DETAIL: &str =
+    "The optimized file is already there. To redo it, choose Replace It under Customize.";
+pub const FAILED: &str = "Failed";
+pub const STOPPED: &str = "Stopped";
+pub const REPLACES_ORIGINAL: &str =
+    "This would replace the original file. Add a file name ending or choose another folder.";
+
+pub const BAD_ENDING: &str = "The file name ending can't contain / \\ : * ? \" < > |";
+pub const BAD_CUSTOM: &str = "Enter a width and a height for the custom size.";
+pub const NO_OUT_DIR: &str =
+    "The folder to save to is missing. Choose another one under Customize.";
+pub const WOULD_REPLACE: &str = "With no file name ending, Replace It would overwrite the originals. Add an ending or choose another folder.";
+
+pub fn not_supported(n: usize) -> String {
+    match n {
+        1 => "1 file was left out: Torchio opens ZIP, CBZ, RAR, CBR and EPUB.".into(),
+        n => format!("{n} files were left out: Torchio opens ZIP, CBZ, RAR, CBR and EPUB."),
+    }
+}
+
+pub fn files_count(n: usize) -> String {
+    if n == 1 {
+        "1 file".into()
+    } else {
+        format!("{n} files")
+    }
+}
+
+pub fn pages(done: usize, total: usize) -> String {
+    format!("{done} of {total} pages")
+}
+
+pub fn threads_auto(n: usize) -> String {
+    format!("Automatic ({n} of {} Cores)", crate::job::cores())
+}
+
+pub fn working(done: usize, total: usize) -> String {
+    format!("Optimizing {} of {total}", (done + 1).min(total))
+}
+
+pub fn finished(files: usize, before: &str, after: &str, saved: i64) -> String {
+    format!(
+        "{} optimized: {before} → {after}, {saved}% smaller",
+        files_count(files)
+    )
+}
+
+pub fn ending_example(suffix: &str) -> String {
+    format!("Volume 1.cbz becomes Volume 1{suffix}.cbz")
+}

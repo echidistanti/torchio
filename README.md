@@ -1,250 +1,97 @@
-# cbz-tools-optimizer
+<div align="center">
 
-High-performance CBZ optimizer built in Rust — batch resize, compress, and convert images (JPEG/PNG/WebP/AVIF/BMP/TIFF/GIF) from ZIP/CBZ/RAR/CBR archives and image-based EPUBs, fully offline. Supports animated WebP and converts animated GIFs to animated WebP while retaining animation timing and loop behavior.
-CLI for Windows / Linux / macOS. Windows GUI included.
+<img src="crates/torchio/assets/icon-128.png" alt="Torchio" width="96" height="96">
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+# Torchio
 
----
+**Shrinks comic archives for e-readers and tablets. Windows and Linux, built on [cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer).**
 
-## Download
+[![Release](https://img.shields.io/github/v/release/echidistanti/torchio?color=7c4dff)](https://github.com/echidistanti/torchio/releases/latest)
+[![CI](https://github.com/echidistanti/torchio/actions/workflows/ci.yml/badge.svg)](https://github.com/echidistanti/torchio/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Platform: Windows and Linux](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux-2b2d31.svg)](#install)
 
-Download the latest release from [Releases](https://github.com/cbz-tools/cbz-tools-optimizer/releases).
+<img src="docs/window.png" alt="Torchio with four comics in the list: one done, one in progress, two waiting" width="760">
 
-| Archive | Contents |
-|---|---|
-| `cbz-tools-optimizer-vX.Y.Z-windows-x64.zip` | `cbz-opt.exe` (CLI) + `cbz-opt-gui.exe` (GUI) |
-| `cbz-tools-optimizer-vX.Y.Z-linux-x64.tar.gz` | `cbz-opt` (CLI) |
-| `cbz-tools-optimizer-vX.Y.Z-macos-arm64.tar.gz` | `cbz-opt` (CLI) |
+</div>
 
-Extract the archive and run `cbz-opt.exe` or `cbz-opt-gui.exe` directly. No installation is required. Linux and macOS archives remain CLI-only.
+Drop in a pile of CBZ, CBR or EPUB files, pick the device you read on, press Optimize: every page is scaled down to fit that screen and re-encoded, and a new, smaller archive is written next to the original. How much smaller depends on the scans; the original project reports a 9.0 GB library going down to 588 MB.
 
----
+The work is done by the engine of [cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer), a fast, careful Rust library by cbz-tools; Torchio is its desktop window. The look follows my other apps, [Camallo](https://github.com/echidistanti/camallo) and [Stiva](https://github.com/echidistanti/stiva), and the layout follows Apple's Human Interface Guidelines on usability.
 
-## Why cbz-tools-optimizer?
+## Based on cbz-tools-optimizer
 
-| | |
-|---|---|
-| 📦 **Storage savings** | Significantly reduce file size — real-world result: **9.0 GB → 588.1 MB (-94%)** in 36s |
-| 🔄 **Format conversion** | Convert JPEG / PNG / WebP / AVIF / BMP / TIFF / static GIF in bulk; animated GIFs are converted to animated WebP |
-| ⚡ **Speed** | Parallel processing across archives and images via rayon, fast image resizing, and native JPEG/WebP codecs |
-| 🖥️ **Cross-platform** | Windows / Linux / macOS — CLI without an installer |
-| 🎯 **Device-ready presets** | iPad, Kindle, 4K and more — one flag to optimize for your device |
-| 🤖 **Script-friendly** | Batch CLI with JSON output for automation and pipeline integration |
-| 🖱️ **GUI included** | Windows drag-and-drop GUI — no CLI knowledge required |
+This repository is a fork of [cbz-tools/cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer) (MIT), forked at version 0.3.2.
 
----
+- **Unchanged from the original:** the engine (`crates/core`) and the command-line tool (`crates/cli`). Every resize, encode and archive rule is theirs, and so is the credit for its speed. The original's own documentation of formats and options is in [its README](https://github.com/cbz-tools/cbz-tools-optimizer#readme).
+- **Removed:** the original Windows GUI (GPUI Kit) and its launcher, which existed to unpack `dav1d.dll` at run time.
+- **Added:** `crates/torchio`, a new window in egui that runs on Windows and Linux (macOS later); dav1d linked into the program, so it is one file with no DLL; a Linux AppImage; a Windows installer.
 
-## CLI Usage
+Changes to the engine, if any are ever needed, will be kept small so that new versions of the original can be merged in.
 
-### Resize
+## Features
 
-```bash
-# Basic (default: ipad preset 2048×1536, JPEG quality 85)
-cbz-opt input.cbz
+- **Input:** ZIP, CBZ, RAR, CBR and image EPUB. RAR, CBR and EPUB come out as CBZ.
+- **Page size:** iPad, iPad Air, iPad Pro, Kindle, HD, Full HD, 4K, a custom box, or Original (no resizing, format conversion only). Pages are only ever scaled down.
+- **Image format:** JPEG with a quality setting, lossless WebP, AVIF, PNG, or Keep (each page keeps its format). Animated GIF and WebP pages become animated WebP with their timing kept.
+- **A list, not a wizard.** Add files, folders (with subfolders) or pasted paths; each row shows its pages as they are done, then the size before and after. Stop at any time: finished files stay, unfinished ones are cleaned up.
+- **The originals are never touched.** The new file gets an ending (`_new` by default) or goes to another folder; if one with that name is already there it is skipped, replaced or kept beside, as you choose. Torchio refuses a setting that would write over the original.
+- Everything else (resize filter, processor cores, animated pages) is under *Customize*. Settings are remembered.
 
-# Convert a RAR/CBR book to an optimized CBZ
-cbz-opt input.rar
+## Install
 
-# Optimize an image-based EPUB as a CBZ
-cbz-opt input.epub
+Download from the [latest release](https://github.com/echidistanti/torchio/releases/latest):
 
-# Multiple files
-cbz-opt *.zip
+- **`torchio-<version>-windows-x64-setup.exe`**: installs for your user only, no administrator rights. On uninstall it asks whether to remove the settings too; it never touches your comics.
+- **`torchio-<version>-windows-x64.7z`**: portable, `torchio.exe` and the license texts.
+- **`torchio-<version>-linux-x86_64.AppImage`**: one file for Linux x86-64. `chmod +x` it and run it. It carries its update information (`gh-releases-zsync`), so Gear Lever, AppImageUpdate and similar tools see new releases and fetch only what changed.
 
-# Kindle preset
-cbz-opt --preset kindle --quality 80 --suffix _small *.cbz
+**Requirements.** Windows 11, 64-bit (Windows 10 may work; not checked). Linux x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later), X11 or Wayland, OpenGL 3.3, and `xdg-desktop-portal` for the file dialogs, which every mainstream desktop has. AppImages need FUSE 2 (`libfuse2`), or start it with `--appimage-extract-and-run`.
 
-# Custom size
-cbz-opt --preset custom --max-width 1280 --max-height 720 input.zip
+Torchio is not code signed: SmartScreen may ask you to confirm (*More info → Run anyway*).
 
-# Specify output directory
-cbz-opt --output-dir ./output input.cbz
+## Using it
+
+1. Add comics: *Add Files…* (`Ctrl+O`), *Add Folder…* (`Ctrl+Shift+O`), paste paths copied from a file manager (`Ctrl+V`), drop them on the window (not under native Wayland, see below), or pass them on the command line.
+2. Choose a **Page Size** and an **Image Format**. JPEG at 85 is the original project's default and a good start.
+3. *Optimize* (`Ctrl+Enter`). *Stop* (`Esc`) ends the run after the pages in progress.
+
+`Ctrl +` and `Ctrl −` make the whole window larger or smaller; the size is remembered.
+
+**About the boxes.** The sizes are the original project's, and they are boxes a page must fit inside, width × height. iPad, iPad Air, iPad Pro, HD, Full HD and 4K are landscape boxes, so a portrait page is limited by the height: an iPad box makes a tall page 1536 pixels high. Kindle is a portrait box. For anything else, use *Custom*.
+
+## Data and privacy
+
+The settings are one file: `%APPDATA%\torchio\settings.json` on Windows, `~/.config/torchio/settings.json` on Linux. No accounts, no telemetry, no network at all.
+
+## What I have tested
+
+- **Linux:** the automated tests, and the window under a virtual display on Ubuntu 24.04: adding files and folders, a run on a 30-page test CBZ (34 MB → 5.7 MB), a damaged file failing with its reason, Stop, and the keyboard shortcuts. The AppImage is marked *testing* until I have run it on a real desktop.
+- **Windows:** the release is built by GitHub Actions. *Not yet tried on a real machine.*
+- **macOS:** not built yet. The code has nothing Windows- or Linux-only in the way, the build is what is missing.
+
+## Troubleshooting
+
+- **Dropping files on the window does nothing (Linux).** Under Wayland the window library does not receive dropped files; only X11 does. Use *Add Files…*, or copy the files in your file manager and press `Ctrl+V` in Torchio. To get dropping back, start Torchio with `TORCHIO_X11=1`, which opens it through XWayland (on COSMIC such windows have been seen to flash now and then).
+- **A file fails.** Its row says why, in the engine's words. Damaged archives and archives that are not really what their extension says are the usual cause.
+- **The AppImage does not start.** Install `libfuse2` (`libfuse2t64` on Ubuntu 24.04), or run it with `--appimage-extract-and-run`.
+
+## Building from source
+
+Rust (stable), CMake and NASM for libjpeg-turbo; SVT-AV1 is downloaded prebuilt by its crate. dav1d comes either from the system (`libdav1d-dev`, `dav1d-devel`) or from its sources (needs Meson and Ninja):
+
+```sh
+cargo run -p torchio                                         # debug build, using the system's dav1d
+cargo test -p torchio -p cbz-tools-optimizer-core
+SYSTEM_DEPS_DAV1D_BUILD_INTERNAL=always SYSTEM_DEPS_DAV1D_LINK=static \
+  cargo build --release -p torchio                           # as the releases are built
+packaging/linux/build-appimage.sh 0.1.0                      # then: dist/torchio-0.1.0-linux-x86_64.AppImage
 ```
 
-### Format Conversion
+On Windows use the MSVC toolchain; `scripts/windows-dav1d.ps1` sets up dav1d with vcpkg, as the release workflow does.
 
-```bash
-# Convert static images to lossless WebP (no resize)
-cbz-opt --output-format webp --convert-only input.cbz
-
-# Convert Animated GIF entries to Animated WebP (no resize)
-# Animated GIFs use a dedicated path regardless of --output-format
-cbz-opt --convert-only input-with-animated-gif.zip
-
-# Convert static images to AVIF (no resize)
-cbz-opt --output-format avif --convert-only *.cbz
-
-# Resize AND convert static images to WebP in one pass
-cbz-opt --preset ipad --output-format webp input.cbz
-
-# Convert PNG and other static images to JPEG (no resize)
-cbz-opt --output-format jpeg --convert-only input.cbz
-
-# Keep original formats for images that do not require resizing
-cbz-opt --output-format original input.cbz
-```
-
-> **`--convert-only`**: skips resizing entirely. A static image whose input and requested output formats match is passed through without re-encoding. Animated WebP is also passed through when the requested format is `webp` or `original`. **Animated GIF is an exception:** it is converted to animated WebP even in `--convert-only` mode (unless the output-size policy retains the original GIF).
-
-### Options
-
-| Option | Default | Description |
-|---|---|---|
-| `--preset` | `ipad` | Size preset (see table below) |
-| `-W`, `--max-width` | — | Maximum width in pixels (`--preset custom` only) |
-| `-H`, `--max-height` | — | Maximum height in pixels (`--preset custom` only) |
-| `-q`, `--quality` | 85 | Lossy quality (1–100) for JPEG output and animated WebP encoding; in the GUI the common quality field is enabled only for JPEG or `original` without `--convert-only` |
-| `-s`, `--suffix` | `_new` | Output filename suffix |
-| `-o`, `--output-dir` | (same as input) | Output directory |
-| `-t`, `--threads` | 0 (auto) | Number of threads (0 = half of logical CPUs, minimum 1) |
-| `--output-format` | `jpeg` | Static image output: `jpeg` / `png` / `webp` (lossless) / `avif` / `original`. Animated WebP remains WebP; animated GIF normally becomes animated WebP |
-| `--convert-only` | — | Convert format without resizing; ignores `--preset`, `-W`, and `-H`. Matching static formats are passed through, subject to the animation exceptions above |
-| `--resize-filter` | `catmull-rom` | Static image resize interpolation: `bilinear`, `catmull-rom`, or `lanczos3` |
-| `--animated-webp-filter` | `bilinear` | Animated WebP/GIF resize interpolation: `bilinear` (fast/smooth), `catmull-rom` (sharper bicubic), or `lanczos3` (slowest) |
-| `--animated-webp-keyframes` | `bounded` | Animated WebP keyframe policy: `bounded` uses the interval below; `disabled` does not force periodic keyframes and ignores `kmin` / `kmax` |
-| `--animated-webp-kmin` / `--animated-webp-kmax` | `3` / `5` | Minimum / maximum keyframe distance (`kmax >= 2`, `0 <= kmin < kmax`, `kmin > kmax / 2`, using integer division) |
-| `--animated-webp-output-policy` | `always-use-encoded` | `always-use-encoded` writes the encoded animation; `keep-original-if-larger` retains the original animated WebP **or GIF** entry if encoding makes it larger |
-| `--log-mode` | `cli` | Log output: `cli` / `silent` / `both` / `file` |
-| `--overwrite-mode` | `skip` | Output conflict resolution: `skip` / `overwrite` / `rename` |
-| `--json` | — | Output progress as JSON lines (for scripting and automation) |
-
----
-
-## Size Presets
-
-| Preset | Width | Height | Intended device |
-|---|---|---|---|
-| `ipad` | 2048 | 1536 | iPad (default) |
-| `ipad-air` | 2360 | 1640 | iPad Air |
-| `ipad-pro` | 2732 | 2048 | iPad Pro |
-| `kindle` | 1264 | 1680 | Kindle Paperwhite |
-| `hd` | 1280 | 720 | HD display |
-| `full-hd` | 1920 | 1080 | Full HD display |
-| `four-k` | 3840 | 2160 | 4K display |
-| `custom` | (manual) | (manual) | Use `-W` / `-H` |
-
----
-
-## Supported Formats
-
-### Archives
-
-| Input archives | Output archive |
-|---|---|
-| ZIP | ZIP |
-| CBZ | CBZ |
-| RAR / CBR | CBZ |
-| EPUB image book | CBZ |
-
-EPUB input follows the spine reading order and includes page images referenced by its XHTML or SVG documents, with CSS image references used as a fallback. EPUB text, styling, fonts, and other non-page resources are not copied to the output. RAR/CBR input uses the same pure Rust `rars` decoder as the companion viewer. Both RAR/CBR and EPUB produce a ZIP container with a `.cbz` extension.
-
-### Images
-
-| Format | Input | Output behavior |
-|---|---|---|
-| JPEG | Yes | JPEG, another selected static output format, or original format |
-| PNG | Yes | PNG, another selected static output format, or original format |
-| WebP (static) | Yes | WebP, another selected static output format, or original format |
-| WebP (animated) | Yes | Animated WebP; may be kept byte-identical rather than re-encoded |
-| AVIF | Yes | AVIF, another selected static output format, or original format |
-| BMP | Yes | Converted to selected format; `original` can retain BMP |
-| TIFF | Yes | Converted to selected format; `original` can retain TIFF |
-| GIF (static) | Yes | Kept as GIF only if `original` and no resize is needed; otherwise converted (resized `original` → PNG) |
-| GIF (animated) | Yes | Animated WebP; optionally retains original GIF if the encoded result is larger |
-
-**Static images:** By default, supported static images are resized if needed and encoded in the selected output format. `--output-format original` uses the input format, with one exception: a static GIF needing resize becomes lossless PNG because GIF encoding is not provided. A static GIF without resize in `original` mode is kept byte-identical. `--convert-only` preserves matching static formats byte-identically and suppresses all resizing. BMP and TIFF can be retained with `original` or converted to another selected static format.
-
-**Animated images:** Animated WebP remains animated WebP irrespective of the static `--output-format`. Animated GIF normally becomes animated WebP, also irrespective of `--output-format`. Dedicated processing paths preserve animation timing and loop behavior. `--convert-only` does not resize animated GIF frames, but still converts them to WebP. For animated WebP, `--convert-only` with `webp` or `original` passes the original bytes through. In other modes, animated WebP may also remain unchanged when no resize is necessary. The `keep-original-if-larger` policy can retain either an animated WebP or an animated GIF entry if the encoded result is larger; the original entry extension is kept as well.
-
----
-
-## GUI Usage
-
-1. Launch `cbz-opt-gui.exe` and use **+** to add tabs for different profiles. Right-click a tab for profile actions; each tab has its own queue and results.
-2. Open **Settings**, edit **General** or **Animated WebP**, then choose **Save**. **Cancel** discards edits; **Reset to defaults** resets the whole profile draft.
-3. Add ZIP, CBZ, RAR, CBR or EPUB files with **Add Files**, drag and drop, **Add Folder**, or Ctrl+V with paths.
-4. Run **All** visible files or switch the target to **Selected**. **Stop** requests cooperative cancellation; wait for the workers to finish before starting another job.
-
-For filters, keyboard shortcuts, detailed setting rules, logs, history, and saved-settings migration, open **Help** from the application menu.
-
-<table>
-  <tr>
-    <td><img src="https://raw.githubusercontent.com/cbz-tools/cbz-tools-optimizer/master/docs/images/ready.png" width="368" alt="Ready: two files pending" /></td>
-    <td><img src="https://raw.githubusercontent.com/cbz-tools/cbz-tools-optimizer/master/docs/images/done.png" width="368" alt="Done: two files completed" /></td>
-  </tr>
-</table>
-
----
-
-## Build from Source
-
-**Prerequisites (Windows):** Requires the MSVC toolchain (`stable-x86_64-pc-windows-msvc`).  
-Install **"Desktop development with C++"** workload from Visual Studio 2022 (or Build Tools for Visual Studio).  
-Use the Visual Studio x64 Developer Command Prompt when the MSVC tools are not already available in your environment. `.cargo/config.toml` selects the native codec CMake toolchain file.
-
-```bash
-# All crates
-cargo build --release
-
-# CLI
-cargo build --release -p cbz-tools-optimizer-cli
-
-# GUI (Windows)
-cargo build --release -p cbz-tools-optimizer-gui
-```
-
----
-
-## Contributing
-
-Bug reports and feature requests are welcome via [GitHub Issues](https://github.com/cbz-tools/cbz-tools-optimizer/issues).  
-Please use the provided issue templates.
-
----
-
-## How It Works
-
-```text
-Multiple ZIP/CBZ/RAR/CBR/EPUB files
-  └── process archives in parallel
-        └── process image entries in parallel
-              ├── Static JPEG / PNG / WebP / AVIF / BMP / TIFF
-              │     └── pass through if applicable, otherwise decode → resize if needed → encode
-              ├── Static GIF
-              │     └── keep unchanged for in-bounds Original, otherwise decode → resize if needed → encode (PNG for resized Original)
-              ├── Animated WebP
-              │     └── keep unchanged when applicable, otherwise animated decode → resize if needed → encode
-              └── Animated GIF
-                    └── frame-by-frame GIF decode → optional resize → animated WebP encode
-                          └── optionally keep original GIF if encoding is larger
-```
-
-- EPUB image books are read in OPF spine order. Referenced page images are sent through the same optimizer settings and processing pipeline as archive images; EPUB output uses the existing CBZ naming and overwrite rules.
-- In normal mode, static images within the dimension limit are generally re-encoded to the selected format; `original` static GIF is an exception and remains byte-identical when no resize is needed. Use `--convert-only` with a matching output format to retain unchanged static image bytes.
-- Animated WebP and GIF have dedicated animation pipelines that preserve frame timing, loop count, and animation. They do not necessarily honor the selected static output format.
-- Animated GIF frames are decoded and encoded sequentially. GIF animation is converted to animated WebP unless `keep-original-if-larger` retains it; `--convert-only` leaves canvas dimensions unchanged.
-- JPEG DCT pre-scaling is deliberately conservative: the final target dimensions receive a 20% guard, and only 1/4, 1/2, or full decode are considered so the DCT result does not undershoot the guarded target.
-- Each archive is processed independently; one failure does not abort others.
-- Default thread count is **half of logical CPUs** to avoid saturating the system (override with `--threads N`).
-- Output file conflict is controlled by `--overwrite-mode` (default: skip existing files).
-- A log file (`cbz-opt_YYYYMMDD_HHMMSS.log`) is written when `--log-mode both` or `file` is specified.
-- On completion, total file size savings and elapsed time are reported.
-
----
-
-## Changelog
-
-See [CHANGELOG.md](CHANGELOG.md).
-
----
-
-## Third-Party Licenses
-
-See [THIRDPARTY_LICENSES.md](THIRDPARTY_LICENSES.md).
-
----
+**Releases are built by GitHub.** Pushing a tag like `v0.1.0` runs `release.yml`: it builds `torchio.exe`, the 7z and the installer ([Inno Setup](https://jrsoftware.org/isinfo.php)) on Windows and the AppImage with its `.zsync` on Ubuntu 22.04, and leaves them in a draft release to be published by hand. `ci.yml` builds both and runs the tests on every push.
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE): © 2026 cbz-tools for the original project, © 2026 echidistanti for Torchio. The codecs linked into the program (libjpeg-turbo, libwebp, SVT-AV1, dav1d) and their licenses are listed in [THIRDPARTY_LICENSES.md](THIRDPARTY_LICENSES.md).

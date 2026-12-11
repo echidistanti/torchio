@@ -2,8 +2,7 @@
 members = [
     "crates/core",
     "crates/cli",
-    "crates/gui",
-    "crates/launcher",
+    "crates/torchio",
 ]
 resolver = "2"
 
