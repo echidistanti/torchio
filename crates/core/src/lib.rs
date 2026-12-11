@@ -43,6 +43,8 @@ pub enum OutputFormat {
     Png,
     /// Convert all images to lossless WebP
     Webp,
+    /// Convert all images to lossy WebP, at the --quality setting (added by Torchio)
+    WebpLossy,
     /// Convert all images to AVIF
     Avif,
 }
@@ -246,8 +248,8 @@ pub struct OptimizeConfig {
     pub max_width: u32,
     /// Maximum height after resizing (px) — used only when preset is Custom
     pub max_height: u32,
-    /// JPEG quality (1-100) — used when output format is JPEG, or when output format
-    /// is Original and convert_only is false (JPEG inputs may be re-encoded)
+    /// JPEG quality (1-100) — used when output format is JPEG or lossy WebP, or when output
+    /// format is Original and convert_only is false (JPEG inputs may be re-encoded)
     pub jpeg_quality: u8,
     /// Output directory (None = same as input)
     pub output_dir: Option<std::path::PathBuf>,

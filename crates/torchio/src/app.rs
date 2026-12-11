@@ -442,21 +442,40 @@ impl App {
             ui.add_space(16.0);
             section(ui, s::FORMAT);
             ui.add_space(4.0);
+            // WebP is one segment: lossy, unless the Lossless box under it is ticked.
             let formats = [
                 OutputFormat::Jpeg,
-                OutputFormat::Webp,
+                OutputFormat::WebpLossy,
                 OutputFormat::Avif,
                 OutputFormat::Png,
                 OutputFormat::Original,
             ];
-            let chosen = formats.iter().position(|f| *f == set.format).unwrap_or(0);
+            let webp = matches!(set.format, OutputFormat::Webp | OutputFormat::WebpLossy);
+            let chosen = if webp {
+                1
+            } else {
+                formats.iter().position(|f| *f == set.format).unwrap_or(0)
+            };
             if let Some(n) = ui::segmented(ui, &["JPEG", "WebP", "AVIF", "PNG", s::KEEP], chosen) {
-                set.format = formats[n].clone();
+                if n != chosen {
+                    set.format = formats[n].clone();
+                }
+            }
+            if webp {
+                let mut lossless = set.format == OutputFormat::Webp;
+                if ui.checkbox(&mut lossless, s::WEBP_LOSSLESS).changed() {
+                    set.format = if lossless {
+                        OutputFormat::Webp
+                    } else {
+                        OutputFormat::WebpLossy
+                    };
+                }
             }
             ui.add_space(2.0);
             ui.label(ui::muted(match set.format {
                 OutputFormat::Jpeg => s::FORMAT_JPEG,
                 OutputFormat::Webp => s::FORMAT_WEBP,
+                OutputFormat::WebpLossy => s::FORMAT_WEBP_LOSSY,
                 OutputFormat::Avif => s::FORMAT_AVIF,
                 OutputFormat::Png => s::FORMAT_PNG,
                 OutputFormat::Original => s::FORMAT_ORIGINAL,

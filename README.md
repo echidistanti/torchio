@@ -23,17 +23,18 @@ The work is done by the engine of [cbz-tools-optimizer](https://github.com/cbz-t
 
 This repository is a fork of [cbz-tools/cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer) (MIT), forked at version 0.3.2.
 
-- **Unchanged from the original:** the engine (`crates/core`) and the command-line tool (`crates/cli`). Every resize, encode and archive rule is theirs, and so is the credit for its speed. The original's own documentation of formats and options is in [its README](https://github.com/cbz-tools/cbz-tools-optimizer#readme).
+- **From the original:** the engine (`crates/core`) and the command-line tool (`crates/cli`). Every resize, encode and archive rule is theirs, and so is the credit for its speed. The original's own documentation of formats and options is in [its README](https://github.com/cbz-tools/cbz-tools-optimizer#readme).
+- **Changed in the engine:** one addition, lossy WebP output at the common quality setting (`--output-format webp-lossy` in the command-line tool). The original writes WebP only lossless.
 - **Removed:** the original Windows GUI (GPUI Kit) and its launcher, which existed to unpack `dav1d.dll` at run time.
 - **Added:** `crates/torchio`, a new window in egui that runs on Windows and Linux (macOS later); dav1d linked into the program, so it is one file with no DLL; a Linux AppImage; a Windows installer.
 
-Changes to the engine, if any are ever needed, will be kept small so that new versions of the original can be merged in.
+Changes to the engine are kept small so that new versions of the original can be merged in.
 
 ## Features
 
 - **Input:** ZIP, CBZ, RAR, CBR and image EPUB. RAR, CBR and EPUB come out as CBZ.
 - **Page size:** iPad, iPad Air, iPad Pro, Kindle, HD, Full HD, 4K, a custom box, or Original (no resizing, format conversion only). Pages are only ever scaled down.
-- **Image format:** JPEG with a quality setting, lossless WebP, AVIF, PNG, or Keep (each page keeps its format). Animated GIF and WebP pages become animated WebP with their timing kept.
+- **Image format:** JPEG or WebP with a quality setting, WebP lossless, AVIF, PNG, or Keep (each page keeps its format). On a 30-page test comic at quality 85, WebP came out at 3.2 MB against JPEG's 5.7 MB, as fast. Animated GIF and WebP pages become animated WebP with their timing kept.
 - **A list, not a wizard.** Add files, folders (with subfolders) or pasted paths; each row shows its pages as they are done, then the size before and after. Stop at any time: finished files stay, unfinished ones are cleaned up.
 - **The originals are never touched.** The new file gets an ending (`_new` by default) or goes to another folder; if one with that name is already there it is skipped, replaced or kept beside, as you choose. Torchio refuses a setting that would write over the original.
 - Everything else (resize filter, processor cores, animated pages) is under *Customize*. Settings are remembered.
@@ -53,7 +54,7 @@ Torchio is not code signed: SmartScreen may ask you to confirm (*More info → R
 ## Using it
 
 1. Add comics: *Add Files…* (`Ctrl+O`), *Add Folder…* (`Ctrl+Shift+O`), paste paths copied from a file manager (`Ctrl+V`), drop them on the window (not under native Wayland, see below), or pass them on the command line.
-2. Choose a **Page Size** and an **Image Format**. JPEG at 85 is the original project's default and a good start.
+2. Choose a **Page Size** and an **Image Format**. JPEG at 85 is the original project's default and a good start; WebP makes smaller files if your reader opens it. Ticking *Lossless* under WebP keeps the pages exact.
 3. *Optimize* (`Ctrl+Enter`). *Stop* (`Esc`) ends the run after the pages in progress.
 
 `Ctrl +` and `Ctrl −` make the whole window larger or smaller; the size is remembered.

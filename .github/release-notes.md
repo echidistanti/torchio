@@ -1,6 +1,6 @@
 First release of Torchio, a desktop app that shrinks comic archives (CBZ, CBR, ZIP, RAR, EPUB) for e-readers and tablets.
 
-Torchio is a fork of [cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer) 0.3.2 by cbz-tools: the engine that resizes and re-encodes the pages is theirs, unchanged. Torchio replaces the original Windows-only GUI with a new window that runs on Windows and Linux.
+Torchio is a fork of [cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer) 0.3.2 by cbz-tools: the engine that resizes and re-encodes the pages is theirs. Torchio replaces the original Windows-only GUI with a new window that runs on Windows and Linux, and adds one thing to the engine: lossy WebP output, alongside JPEG, lossless WebP, AVIF and PNG.
 
 **Downloads**
 

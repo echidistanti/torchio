@@ -87,6 +87,10 @@ jobs:
         run: |
           ls -la out
           if gh release view "$TAG" >/dev/null 2>&1; then
+            # A draft not yet published is rebuilt from this commit, notes included.
+            if [ "$(gh release view "$TAG" --json isDraft -q .isDraft)" = "true" ]; then
+              gh release edit "$TAG" --target "$GITHUB_SHA" --notes-file .github/release-notes.md
+            fi
             gh release upload "$TAG" out/* --clobber
           else
             gh release create "$TAG" out/* --draft --target "$GITHUB_SHA" --title "Torchio ${TAG#v}" --notes-file .github/release-notes.md

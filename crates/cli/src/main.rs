@@ -215,7 +215,7 @@ fn main() -> Result<()> {
     if print_cli {
         // Quality applies to JPEG output, or Original format when not convert_only
         // (JPEG inputs in the archive may be re-encoded)
-        let is_jpeg_out = matches!(config.output_format, OutputFormat::Jpeg)
+        let is_jpeg_out = matches!(config.output_format, OutputFormat::Jpeg | OutputFormat::WebpLossy)
             || (matches!(config.output_format, OutputFormat::Original) && !config.convert_only);
         let (display_w, display_h) = config
             .preset
@@ -437,7 +437,7 @@ fn write_log(
     buf.push_str("cbz-opt run log\n");
     buf.push_str(&format!("Date: {}\n", datetime_str));
     buf.push_str("========================================\n");
-    let is_jpeg_out = matches!(config.output_format, OutputFormat::Jpeg)
+    let is_jpeg_out = matches!(config.output_format, OutputFormat::Jpeg | OutputFormat::WebpLossy)
         || (matches!(config.output_format, OutputFormat::Original) && !config.convert_only);
     buf.push_str("Settings:\n");
     if config.convert_only {

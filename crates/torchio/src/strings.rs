@@ -41,7 +41,10 @@ pub const HEIGHT: &str = "Height";
 pub const FORMAT: &str = "Image Format";
 pub const KEEP: &str = "Keep";
 pub const FORMAT_JPEG: &str = "Small files that open in every reader.";
+pub const FORMAT_WEBP_LOSSY: &str =
+    "Smaller than JPEG for the same look. Some older readers can't open WebP.";
 pub const FORMAT_WEBP: &str = "Lossless: exact pages, larger files, slow to write.";
+pub const WEBP_LOSSLESS: &str = "Lossless";
 pub const FORMAT_AVIF: &str =
     "The smallest files; slower to write, and older readers can't open them.";
 pub const FORMAT_PNG: &str = "Lossless and the largest files. For pages that must stay exact.";

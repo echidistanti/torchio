@@ -72,7 +72,7 @@ pub fn resize_image_bytes(
         && config.convert_only
         && matches!(
             config.output_format,
-            OutputFormat::Original | OutputFormat::Webp
+            OutputFormat::Original | OutputFormat::Webp | OutputFormat::WebpLossy
         )
     {
         return Ok((data.to_vec(), ".webp"));
@@ -155,7 +155,7 @@ pub fn resize_image_bytes(
         let (fmt, ext) = match config.output_format {
             OutputFormat::Jpeg => (ImageFormat::Jpeg, ".jpg"),
             OutputFormat::Png => (ImageFormat::Png, ".png"),
-            OutputFormat::Webp => (ImageFormat::WebP, ".webp"),
+            OutputFormat::Webp | OutputFormat::WebpLossy => (ImageFormat::WebP, ".webp"),
             OutputFormat::Avif => (ImageFormat::Avif, ".avif"),
             // GIF has no static encoder in the selected output policy. PNG is
             // the lossless non-GIF representation for a resized Original GIF.
@@ -167,14 +167,14 @@ pub fn resize_image_bytes(
         } else {
             resize_image(img, config)?
         };
-        let encoded = encode_image(processed, fmt, config.jpeg_quality)?;
+        let encoded = encode_image(processed, fmt, config.jpeg_quality, webp_lossy(config))?;
         return Ok((encoded, ext));
     }
 
     let (fmt, ext) = match config.output_format {
         OutputFormat::Jpeg => (ImageFormat::Jpeg, ".jpg"),
         OutputFormat::Png => (ImageFormat::Png, ".png"),
-        OutputFormat::Webp => (ImageFormat::WebP, ".webp"),
+        OutputFormat::Webp | OutputFormat::WebpLossy => (ImageFormat::WebP, ".webp"),
         OutputFormat::Avif => (ImageFormat::Avif, ".avif"),
         OutputFormat::Original => {
             let f = output_format(entry_name);
@@ -196,7 +196,7 @@ pub fn resize_image_bytes(
         resize_image(img, config)?
     };
 
-    let encoded = encode_image(processed, fmt, config.jpeg_quality)?;
+    let encoded = encode_image(processed, fmt, config.jpeg_quality, webp_lossy(config))?;
     Ok((encoded, ext))
 }
 
@@ -499,15 +499,24 @@ pub fn is_animated_webp(data: &[u8]) -> bool {
     webp_anim::is_animated_webp_fast(data)
 }
 
-/// Encode image to bytes
-fn encode_image(img: DynamicImage, fmt: ImageFormat, jpeg_quality: u8) -> Result<Vec<u8>> {
+fn webp_lossy(config: &OptimizeConfig) -> bool {
+    config.output_format == OutputFormat::WebpLossy
+}
+
+/// Encode image to bytes. `jpeg_quality` also sets the quality of lossy WebP.
+fn encode_image(
+    img: DynamicImage,
+    fmt: ImageFormat,
+    jpeg_quality: u8,
+    webp_lossy: bool,
+) -> Result<Vec<u8>> {
     let mut buf = Vec::new();
     match fmt {
         ImageFormat::Jpeg => {
             buf = encode_jpeg_turbo(&img, jpeg_quality)?;
         }
         ImageFormat::WebP => {
-            buf = encode_webp_lossless(&img)?;
+            buf = encode_webp(&img, webp_lossy.then(|| f32::from(jpeg_quality.clamp(1, 100))))?;
         }
         ImageFormat::Avif => {
             buf = encode_avif_svt(img)?;
@@ -538,21 +547,22 @@ fn encode_jpeg_turbo(img: &DynamicImage, quality: u8) -> Result<Vec<u8>> {
     Ok(compressor.compress_to_vec(image)?)
 }
 
-fn encode_webp_lossless(img: &DynamicImage) -> Result<Vec<u8>> {
+/// Lossless when `quality` is None, lossy at that quality otherwise.
+fn encode_webp(img: &DynamicImage, quality: Option<f32>) -> Result<Vec<u8>> {
     match img {
         DynamicImage::ImageRgb8(image) => {
-            encode_webp_lossless_pixels(image.as_raw(), image.width(), image.height(), false)
+            encode_webp_pixels(image.as_raw(), image.width(), image.height(), false, quality)
         }
         DynamicImage::ImageRgba8(image) => {
-            encode_webp_lossless_pixels(image.as_raw(), image.width(), image.height(), true)
+            encode_webp_pixels(image.as_raw(), image.width(), image.height(), true, quality)
         }
         _ if img.color().has_alpha() => {
             let image = img.to_rgba8();
-            encode_webp_lossless_pixels(image.as_raw(), image.width(), image.height(), true)
+            encode_webp_pixels(image.as_raw(), image.width(), image.height(), true, quality)
         }
         _ => {
             let image = img.to_rgb8();
-            encode_webp_lossless_pixels(image.as_raw(), image.width(), image.height(), false)
+            encode_webp_pixels(image.as_raw(), image.width(), image.height(), false, quality)
         }
     }
 }
@@ -643,13 +653,15 @@ fn decode_static_webp(data: &[u8]) -> Result<DynamicImage> {
     }
 }
 
-/// Mirror `webp::Encoder::encode_lossless`'s configuration while using the
-/// shared libwebp-sys 0.14.4 implementation used by animated WebP.
-fn encode_webp_lossless_pixels(
+/// Lossless (`quality` None) mirrors `webp::Encoder::encode_lossless`'s configuration
+/// while using the shared libwebp-sys 0.14.4 implementation used by animated WebP.
+/// Lossy keeps libwebp's defaults and sets only the quality.
+fn encode_webp_pixels(
     pixels: &[u8],
     width: u32,
     height: u32,
     has_alpha: bool,
+    quality: Option<f32>,
 ) -> Result<Vec<u8>> {
     let width_i32 = i32::try_from(width)
         .map_err(|_| anyhow::anyhow!("static WebP encode failed: width is too large"))?;
@@ -677,8 +689,16 @@ fn encode_webp_lossless_pixels(
 
     let mut config = libwebp_sys::WebPConfig::new()
         .map_err(|_| anyhow::anyhow!("static WebP encode failed: config initialization failed"))?;
-    config.lossless = 1;
-    config.alpha_compression = 0;
+    match quality {
+        None => {
+            config.lossless = 1;
+            config.alpha_compression = 0;
+        }
+        Some(quality) => {
+            config.lossless = 0;
+            config.quality = quality;
+        }
+    }
     // SAFETY: config is initialized by WebPConfig::new and remains live here.
     if unsafe { libwebp_sys::WebPValidateConfig(&config) } == 0 {
         anyhow::bail!("static WebP encode failed: invalid encoder configuration");
@@ -687,7 +707,8 @@ fn encode_webp_lossless_pixels(
     let picture = libwebp_sys::WebPPicture::new()
         .map_err(|_| anyhow::anyhow!("static WebP encode failed: picture initialization failed"))?;
     let mut picture = WebpPictureGuard(picture);
-    picture.0.use_argb = 1;
+    // ARGB keeps lossless exact; lossy encodes in YUV, which libwebp converts to.
+    picture.0.use_argb = i32::from(quality.is_none());
     picture.0.width = width_i32;
     picture.0.height = height_i32;
     // SAFETY: `pixels` has exactly width * height * channels bytes and the
@@ -954,4 +975,20 @@ fn rgb_to_yuv_bt709(r: u8, g: u8, b: u8) -> (u8, u8, u8) {
         u.round().clamp(0.0, 255.0) as u8,
         v.round().clamp(0.0, 255.0) as u8,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn webp_is_lossy_or_lossless_as_asked() {
+        let img = DynamicImage::ImageRgb8(image::RgbImage::from_fn(64, 48, |x, y| {
+            image::Rgb([(x * 4) as u8, (y * 5) as u8, 128])
+        }));
+        let lossy = encode_image(img.clone(), ImageFormat::WebP, 80, true).unwrap();
+        let lossless = encode_image(img, ImageFormat::WebP, 80, false).unwrap();
+        assert_eq!(&lossy[8..16], b"WEBPVP8 ", "lossy WebP uses the VP8 chunk");
+        assert_eq!(&lossless[8..16], b"WEBPVP8L", "lossless WebP uses the VP8L chunk");
+    }
 }

@@ -150,7 +150,7 @@ impl Settings {
 
     /// Whether the quality value changes static pages; it always sets the quality of animated ones.
     pub fn quality_applies(&self) -> bool {
-        self.format == OutputFormat::Jpeg
+        matches!(self.format, OutputFormat::Jpeg | OutputFormat::WebpLossy)
             || (self.format == OutputFormat::Original && self.size != Size::Original)
     }
 
@@ -263,6 +263,28 @@ mod tests {
         assert_eq!(
             (c.output_format, c.overwrite_mode, c.convert_only),
             (d.output_format, d.overwrite_mode, false)
+        );
+    }
+
+    #[test]
+    fn quality_sets_lossy_webp_too() {
+        let set = Settings {
+            format: OutputFormat::WebpLossy,
+            quality: 70,
+            ..Default::default()
+        };
+        assert!(set.quality_applies());
+        let c = set.to_config();
+        assert_eq!(
+            (c.output_format, c.jpeg_quality),
+            (OutputFormat::WebpLossy, 70)
+        );
+        assert!(
+            !Settings {
+                format: OutputFormat::Webp,
+                ..Default::default()
+            }
+            .quality_applies()
         );
     }
 
