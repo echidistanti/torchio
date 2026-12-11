@@ -4,95 +4,146 @@
 
 # Torchio
 
-**Shrinks comic archives for e-readers and tablets. Windows and Linux, built on [cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer).**
+**Shrink your comic archives for e-readers and tablets. A desktop app for Windows and Linux, built on [cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer).**
 
 [![Release](https://img.shields.io/github/v/release/echidistanti/torchio?color=7c4dff)](https://github.com/echidistanti/torchio/releases/latest)
 [![CI](https://github.com/echidistanti/torchio/actions/workflows/ci.yml/badge.svg)](https://github.com/echidistanti/torchio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Platform: Windows and Linux](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux-2b2d31.svg)](#install)
+[![Rust](https://img.shields.io/badge/written%20in-Rust-b7410e.svg)](https://www.rust-lang.org)
 
-<img src="docs/window.png" alt="Torchio with four comics in the list: one done, one in progress, two waiting" width="760">
+<img src="docs/window.png" alt="Torchio converting four comics to WebP: one done at 91% smaller, one in progress, two waiting" width="760">
 
 </div>
 
-Drop in a pile of CBZ, CBR or EPUB files, pick the device you read on, press Optimize: every page is scaled down to fit that screen and re-encoded, and a new, smaller archive is written next to the original. How much smaller depends on the scans; the original project reports a 9.0 GB library going down to 588 MB.
+A torchio is a press: the one that squeezes grapes, and the one that printed the first books. This one squeezes comics. Add a pile of CBZ, CBR or EPUB files, pick the device you read on and a format, press **Optimize**. Every page is scaled to fit that screen and re-encoded, and a new, smaller archive is written next to the original, which is never touched.
 
-The work is done by the engine of [cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer), a fast, careful Rust library by cbz-tools; Torchio is its desktop window. The look follows my other apps, [Camallo](https://github.com/echidistanti/camallo) and [Stiva](https://github.com/echidistanti/stiva), and the layout follows Apple's Human Interface Guidelines on usability.
+How much smaller depends on the scans. The original project reports a whole library going from 9.0 GB to 588 MB; on my 30-page test comic, lossy WebP at quality 85 takes 33.8 MB down to 3.2 MB.
 
-## Based on cbz-tools-optimizer
+## Why a fork
 
-This repository is a fork of [cbz-tools/cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer) (MIT), forked at version 0.3.2.
+[cbz-tools-optimizer](https://github.com/cbz-tools/cbz-tools-optimizer) by cbz-tools is an excellent engine: fast, parallel, careful with archives, animations and odd formats. Torchio exists for two things it did not do.
 
-- **From the original:** the engine (`crates/core`) and the command-line tool (`crates/cli`). Every resize, encode and archive rule is theirs, and so is the credit for its speed. The original's own documentation of formats and options is in [its README](https://github.com/cbz-tools/cbz-tools-optimizer#readme).
-- **Changed in the engine:** one addition, lossy WebP output at the common quality setting (`--output-format webp-lossy` in the command-line tool). The original writes WebP only lossless.
-- **Removed:** the original Windows GUI (GPUI Kit) and its launcher, which existed to unpack `dav1d.dll` at run time.
-- **Added:** `crates/torchio`, a new window in egui that runs on Windows and Linux (macOS later); dav1d linked into the program, so it is one file with no DLL; a Linux AppImage; a Windows installer.
+1. **A desktop app on Linux too.** The original ships its graphical app for Windows only; on Linux and macOS there is the command line. I wanted the same tool as a window on my Linux machine, written in Rust like the engine, and in the same family as my other apps, [Camallo](https://github.com/echidistanti/camallo) and [Stiva](https://github.com/echidistanti/stiva). Torchio is that window, and the same program runs on Windows. macOS will follow.
+2. **Lossy WebP.** The original writes WebP only lossless. That is right for pages that must stay exact, but for scanned comics it makes files larger than JPEG: on the test comic above, 11.7 MB lossless against 5.7 MB for JPEG. Lossy WebP at a quality setting is what makes WebP worth choosing: 3.2 MB for the same comic, in about the time JPEG takes. Torchio adds it to the engine, and the command-line tool gets it too (`--output-format webp-lossy`).
 
-Changes to the engine are kept small so that new versions of the original can be merged in.
+### What comes from where
+
+| Part | Status |
+| --- | --- |
+| Engine, `crates/core` | From cbz-tools-optimizer 0.3.2. One addition: lossy WebP output. |
+| Command-line tool, `crates/cli` | From the original, plus the `webp-lossy` format. |
+| Windows GUI (GPUI Kit) and its launcher | Removed. The launcher existed to unpack `dav1d.dll` at run time; dav1d is now linked into the program. |
+| `crates/torchio` | New: the desktop app, in [egui](https://github.com/emilk/egui). |
+| Packaging | New: Windows installer and portable 7z, Linux AppImage with update information. |
+
+Changes to the engine are kept small on purpose, so that new versions of the original can be merged in. All the credit for resizing and encoding speed goes to cbz-tools.
 
 ## Features
 
-- **Input:** ZIP, CBZ, RAR, CBR and image EPUB. RAR, CBR and EPUB come out as CBZ.
-- **Page size:** iPad, iPad Air, iPad Pro, Kindle, HD, Full HD, 4K, a custom box, or Original (no resizing, format conversion only). Pages are only ever scaled down.
-- **Image format:** JPEG or WebP with a quality setting, WebP lossless, AVIF, PNG, or Keep (each page keeps its format). On a 30-page test comic at quality 85, WebP came out at 3.2 MB against JPEG's 5.7 MB, as fast. Animated GIF and WebP pages become animated WebP with their timing kept.
-- **A list, not a wizard.** Add files, folders (with subfolders) or pasted paths; each row shows its pages as they are done, then the size before and after. Stop at any time: finished files stay, unfinished ones are cleaned up.
-- **The originals are never touched.** The new file gets an ending (`_new` by default) or goes to another folder; if one with that name is already there it is skipped, replaced or kept beside, as you choose. Torchio refuses a setting that would write over the original.
-- Everything else (resize filter, processor cores, animated pages) is under *Customize*. Settings are remembered.
+- **Opens** ZIP, CBZ, RAR, CBR and image EPUB. RAR, CBR and EPUB come out as CBZ.
+- **Fits pages** to iPad, iPad Air, iPad Pro, Kindle, HD, Full HD, 4K or a custom size, or leaves the size alone. Pages are only ever scaled down.
+- **Writes** JPEG or WebP at the quality you choose, WebP lossless, AVIF, PNG, or keeps each page's own format. Animated GIF and WebP pages become animated WebP, timing kept.
+- **Works on a list.** Add files, whole folders with their subfolders, or paths pasted from a file manager. Each row shows its pages as they are done, then the size before and after. Stop at any moment: finished files stay, unfinished ones are cleaned up.
+- **Leaves the originals alone.** The new file gets an ending (`_new` by default) or goes to a folder you choose. If a file with that name exists, Torchio skips it, replaces it or keeps both, as you prefer, and it refuses any setting that would write over an original.
+- **Remembers** your settings. The rest (resize filter, processor cores, animated pages) waits under *Customize*.
+
+<img src="docs/done.png" alt="Four comics optimized to WebP: 135.1 MB down to 12.7 MB" width="760">
+
+<sub>Screenshots rendered on Linux with made-up file names, from a debug build (hence the slow clock). The Windows window is the same.</sub>
 
 ## Install
 
 Download from the [latest release](https://github.com/echidistanti/torchio/releases/latest):
 
-- **`torchio-<version>-windows-x64-setup.exe`**: installs for your user only, no administrator rights. On uninstall it asks whether to remove the settings too; it never touches your comics.
-- **`torchio-<version>-windows-x64.7z`**: portable, `torchio.exe` and the license texts.
-- **`torchio-<version>-linux-x86_64.AppImage`**: one file for Linux x86-64. `chmod +x` it and run it. It carries its update information (`gh-releases-zsync`), so Gear Lever, AppImageUpdate and similar tools see new releases and fetch only what changed.
+| File | What it is |
+| --- | --- |
+| `torchio-<version>-windows-x64-setup.exe` | Installer for your user only, no administrator rights. On uninstall it asks whether to remove the settings too; it never touches your comics. |
+| `torchio-<version>-windows-x64.7z` | Portable: `torchio.exe` and the license texts. |
+| `torchio-<version>-linux-x86_64.AppImage` | One file for Linux x86-64. `chmod +x` it and run it. It carries its update information, so Gear Lever, AppImageUpdate and similar tools see new releases and download only what changed (the `.zsync` file beside it is what they read). |
 
-**Requirements.** Windows 11, 64-bit (Windows 10 may work; not checked). Linux x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later), X11 or Wayland, OpenGL 3.3, and `xdg-desktop-portal` for the file dialogs, which every mainstream desktop has. AppImages need FUSE 2 (`libfuse2`), or start it with `--appimage-extract-and-run`.
+**Requirements.** Windows 11, 64-bit (Windows 10 may work; not checked). Linux x86-64 with glibc 2.35 or newer (Ubuntu 22.04, Debian 12, Fedora 36 or later), X11 or Wayland, OpenGL 3.3 (Mesa is fine), and `xdg-desktop-portal` for the file dialogs, which every mainstream desktop has. AppImages need FUSE 2 (`libfuse2`), or start it with `--appimage-extract-and-run`.
 
-Torchio is not code signed: SmartScreen may ask you to confirm (*More info → Run anyway*).
+Torchio is not code signed, so Windows SmartScreen may ask you to confirm: *More info → Run anyway*.
 
 ## Using it
 
-1. Add comics: *Add Files…* (`Ctrl+O`), *Add Folder…* (`Ctrl+Shift+O`), paste paths copied from a file manager (`Ctrl+V`), drop them on the window (not under native Wayland, see below), or pass them on the command line.
-2. Choose a **Page Size** and an **Image Format**. JPEG at 85 is the original project's default and a good start; WebP makes smaller files if your reader opens it. Ticking *Lossless* under WebP keeps the pages exact.
-3. *Optimize* (`Ctrl+Enter`). *Stop* (`Esc`) ends the run after the pages in progress.
+1. **Add comics:** *Add Files…*, *Add Folder…*, paste paths you copied in your file manager, drop files on the window (not under native Wayland, see [Troubleshooting](#troubleshooting)), or pass them on the command line.
+2. **Choose a page size and a format.** Unsure? JPEG at 85 is the original project's default and opens everywhere; WebP at 85 makes smaller files if your reader opens WebP.
+3. **Optimize.** Each file shows its progress and then what it saved.
 
-`Ctrl +` and `Ctrl −` make the whole window larger or smaller; the size is remembered.
+| Keys | Does |
+| --- | --- |
+| `Ctrl+O` | Add files |
+| `Ctrl+Shift+O` | Add a folder |
+| `Ctrl+V` | Add the paths on the clipboard |
+| `Ctrl+Enter` | Optimize |
+| `Esc` | Stop |
+| `Ctrl +` / `Ctrl −` | Make the whole window larger or smaller (remembered) |
 
-**About the boxes.** The sizes are the original project's, and they are boxes a page must fit inside, width × height. iPad, iPad Air, iPad Pro, HD, Full HD and 4K are landscape boxes, so a portrait page is limited by the height: an iPad box makes a tall page 1536 pixels high. Kindle is a portrait box. For anything else, use *Custom*.
+### Which format
+
+| Format | When |
+| --- | --- |
+| **JPEG** | The safe choice: small files that every reader opens. |
+| **WebP** | Smaller than JPEG for the same look. Some older readers and devices can't open WebP. |
+| **WebP, Lossless** | Exact pages; larger files, slow to write. For pages that must not change. |
+| **AVIF** | Often the smallest; slower to write, and fewer readers open it. Uses a fixed quality. |
+| **PNG** | Lossless and the largest. |
+| **Keep** | Each page keeps its own format and is only resized. |
+
+### About the page sizes
+
+The sizes are boxes a page must fit inside, width × height, as in the original project. iPad, iPad Air, iPad Pro, HD, Full HD and 4K are landscape boxes, so a portrait page is limited by the height: the iPad box makes a tall page 1536 pixels high. Kindle is a portrait box. For your own screen, use *Custom*.
+
+## Design
+
+The window follows Apple's Human Interface Guidelines on usability, adapted to a cross-platform app: text no smaller than 12 points, controls at least 28 points tall, readable text at a contrast of 4.5:1 or more, a visible focus ring and a shortcut for every main action, every custom control named for screen readers, errors shown next to the file they concern, and no animation when Windows or GNOME is set to reduce motion. The dark theme and the title bar are those of Camallo and Stiva.
 
 ## Data and privacy
 
-The settings are one file: `%APPDATA%\torchio\settings.json` on Windows, `~/.config/torchio/settings.json` on Linux. No accounts, no telemetry, no network at all.
+The settings are one file: `%APPDATA%\torchio\settings.json` on Windows, `~/.config/torchio/settings.json` on Linux. No accounts, no telemetry, no network: Torchio never goes online.
 
 ## What I have tested
 
-- **Linux:** the automated tests, and the window under a virtual display on Ubuntu 24.04: adding files and folders, a run on a 30-page test CBZ (34 MB → 5.7 MB), a damaged file failing with its reason, Stop, and the keyboard shortcuts. The AppImage is marked *testing* until I have run it on a real desktop.
-- **Windows:** the release is built by GitHub Actions. *Not yet tried on a real machine.*
-- **macOS:** not built yet. The code has nothing Windows- or Linux-only in the way, the build is what is missing.
+- **Linux:** the automated tests, and the release AppImage under a virtual display on a two-core machine: adding files and folders, converting four 34 MB test comics (135.1 MB → 22.7 MB in JPEG, in 7.6 seconds), lossy WebP, a damaged file failing with its reason, Stop, the shortcuts, and the update information. Linux is marked *testing* until I have run it on a real desktop.
+- **Windows:** built and packaged by GitHub Actions on every push. *Not yet tried on a real machine.*
+- **macOS:** not built yet.
 
 ## Troubleshooting
 
 - **Dropping files on the window does nothing (Linux).** Under Wayland the window library does not receive dropped files; only X11 does. Use *Add Files…*, or copy the files in your file manager and press `Ctrl+V` in Torchio. To get dropping back, start Torchio with `TORCHIO_X11=1`, which opens it through XWayland (on COSMIC such windows have been seen to flash now and then).
-- **A file fails.** Its row says why, in the engine's words. Damaged archives and archives that are not really what their extension says are the usual cause.
-- **The AppImage does not start.** Install `libfuse2` (`libfuse2t64` on Ubuntu 24.04), or run it with `--appimage-extract-and-run`.
+- **A file fails.** Its row says why, in the engine's words. Damaged archives, and archives that are not really what their extension says, are the usual cause.
+- **The AppImage does not start.** Install `libfuse2` (`libfuse2t64` on Ubuntu 24.04), or run it with `--appimage-extract-and-run`. If the file dialogs never open, install your desktop's `xdg-desktop-portal`.
 
 ## Building from source
 
-Rust (stable), CMake and NASM for libjpeg-turbo; SVT-AV1 is downloaded prebuilt by its crate. dav1d comes either from the system (`libdav1d-dev`, `dav1d-devel`) or from its sources (needs Meson and Ninja):
+You need Rust (stable), CMake and NASM for libjpeg-turbo; SVT-AV1 is fetched prebuilt by its crate. dav1d comes either from the system (`libdav1d-dev` or `dav1d-devel`) or from its own sources, which needs Meson and Ninja:
 
 ```sh
-cargo run -p torchio                                         # debug build, using the system's dav1d
+cargo run -p torchio                                   # debug build, with the system's dav1d
 cargo test -p torchio -p cbz-tools-optimizer-core
 SYSTEM_DEPS_DAV1D_BUILD_INTERNAL=always SYSTEM_DEPS_DAV1D_LINK=static \
-  cargo build --release -p torchio                           # as the releases are built
-packaging/linux/build-appimage.sh 0.1.0                      # then: dist/torchio-0.1.0-linux-x86_64.AppImage
+  cargo build --release -p torchio                     # as the releases are built
+packaging/linux/build-appimage.sh 0.1.0                # → dist/torchio-0.1.0-linux-x86_64.AppImage
+cargo run -p cbz-tools-optimizer-cli -- --help         # the command-line tool
 ```
 
 On Windows use the MSVC toolchain; `scripts/windows-dav1d.ps1` sets up dav1d with vcpkg, as the release workflow does.
 
-**Releases are built by GitHub.** Pushing a tag like `v0.1.0` runs `release.yml`: it builds `torchio.exe`, the 7z and the installer ([Inno Setup](https://jrsoftware.org/isinfo.php)) on Windows and the AppImage with its `.zsync` on Ubuntu 22.04, and leaves them in a draft release to be published by hand. `ci.yml` builds both and runs the tests on every push.
+**Releases are built by GitHub.** `ci.yml` builds `torchio.exe` and the AppImage and runs the tests on every push. `release.yml` (started by a `v*` tag, or by hand with a tag name) builds the 7z, the [Inno Setup](https://jrsoftware.org/isinfo.php) installer and the AppImage with its `.zsync`, and leaves them in a draft release that is published by hand.
 
-## License
+## Project layout
 
-MIT, see [LICENSE](LICENSE): © 2026 cbz-tools for the original project, © 2026 echidistanti for Torchio. The codecs linked into the program (libjpeg-turbo, libwebp, SVT-AV1, dav1d) and their licenses are listed in [THIRDPARTY_LICENSES.md](THIRDPARTY_LICENSES.md).
+| Path | Contents |
+| --- | --- |
+| `crates/torchio` | The app: window, list, settings, worker thread |
+| `crates/core` | The engine from cbz-tools-optimizer (archives, resizing, encoders) |
+| `crates/cli` | The original command-line tool |
+| `installer/torchio.iss` | Windows installer |
+| `packaging/linux` | AppImage script and desktop entry |
+| `.github/workflows` | CI and releases |
+
+## Credits and license
+
+MIT, see [LICENSE](LICENSE): © 2026 [cbz-tools](https://github.com/cbz-tools) for cbz-tools-optimizer, © 2026 echidistanti for Torchio. The codecs linked into the program (libjpeg-turbo, libwebp, SVT-AV1, dav1d) and their licenses are listed in [THIRDPARTY_LICENSES.md](THIRDPARTY_LICENSES.md).
