@@ -131,7 +131,7 @@ cargo run -p cbz-tools-optimizer-cli -- --help         # the command-line tool
 
 On Windows use the MSVC toolchain; `scripts/windows-dav1d.ps1` sets up dav1d with vcpkg, as the release workflow does.
 
-**Releases are built by GitHub.** `ci.yml` builds `torchio.exe` and the AppImage and runs the tests on every push. `release.yml` (started by a `v*` tag, or by hand with a tag name) builds the 7z, the [Inno Setup](https://jrsoftware.org/isinfo.php) installer and the AppImage with its `.zsync`, and leaves them in a draft release that is published by hand.
+**Releases are built by GitHub.** `ci.yml` builds `torchio.exe` and the AppImage and runs the tests on every push. `release.yml`, started by hand with a tag name, builds the 7z, the [Inno Setup](https://jrsoftware.org/isinfo.php) installer and the AppImage with its `.zsync`, and leaves them in a draft release that is published by hand.
 
 ## Project layout
 

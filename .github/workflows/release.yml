@@ -1,13 +1,11 @@
 name: Release
 
-# Pushing a tag like v0.1.0, or running this by hand with a tag name, builds everything and leaves it in a draft
-# release: torchio.exe in a 7z, the per-user installer, and the AppImage with the .zsync file that lets Gear Lever
-# and AppImageUpdate find the next release. Run by hand, it builds the branch it is started on and the tag is made
-# on that commit when the draft is published. The draft is published by hand, after trying the files. The notes
-# come from .github/release-notes.md.
+# Run by hand with a tag name (e.g. v0.2.0), it builds the branch it is started on and leaves everything in a
+# draft release: torchio.exe in a 7z, the per-user installer, and the AppImage with the .zsync file that lets Gear
+# Lever and AppImageUpdate find the next release. The draft is published by hand, after trying the files, and the
+# tag is made on the built commit then. No tag trigger: publishing would start a second build that rewrites the
+# files just published. The notes come from .github/release-notes.md.
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
@@ -18,7 +16,7 @@ permissions:
   contents: write
 
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
+  TAG: ${{ inputs.tag }}
 
 jobs:
   windows:
