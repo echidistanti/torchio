@@ -106,7 +106,7 @@ The settings are one file: `%APPDATA%\torchio\settings.json` on Windows, `~/.con
 
 ## What I have tested
 
-- **Linux:** the automated tests, and the release AppImage under a virtual display on a two-core machine: adding files and folders, converting four 34 MB test comics (135.1 MB → 22.7 MB in JPEG, in 7.6 seconds), lossy WebP, a damaged file failing with its reason, Stop, the shortcuts, and the update information. Linux is marked *testing* until I have run it on a real desktop.
+- **Linux:** the automated tests, and the release AppImage under a virtual display on a two-core machine: adding files and folders, converting four 34 MB test comics (135.1 MB → 22.7 MB in JPEG, in 7.6 seconds), lossy WebP, a damaged file failing with its reason, Stop, the shortcuts, and the update information. Then the release AppImage on my own Linux desktop, with real comics: it works.
 - **Windows:** built and packaged by GitHub Actions on every push. *Not yet tried on a real machine.*
 - **macOS:** not built yet.
 
