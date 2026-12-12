@@ -150,13 +150,14 @@ pub fn close_run(items: &mut [Item], run: &Run) {
 }
 
 /// Adds what the core can open, once each, and returns how many paths were left out. A folder adds every archive
-/// in it and in its subfolders, in name order.
-pub fn add(items: &mut Vec<Item>, paths: Vec<PathBuf>) -> usize {
+/// in it and in its subfolders, in name order, except the files an earlier run wrote there: their names end with
+/// `suffix`. A file chosen on its own is added whatever its name.
+pub fn add(items: &mut Vec<Item>, paths: Vec<PathBuf>, suffix: &str) -> usize {
     let mut found = Vec::new();
     let mut refused = 0;
     for p in paths {
         if p.is_dir() {
-            collect(&p, &mut found);
+            collect(&p, &mut found, suffix);
         } else if p.is_file() && is_supported_archive_path(&p) {
             found.push(p);
         } else {
@@ -172,7 +173,7 @@ pub fn add(items: &mut Vec<Item>, paths: Vec<PathBuf>) -> usize {
     refused
 }
 
-fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
+fn collect(dir: &Path, out: &mut Vec<PathBuf>, suffix: &str) {
     let Ok(read) = std::fs::read_dir(dir) else {
         return;
     };
@@ -181,11 +182,23 @@ fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
     for p in entries {
         // Symbolic links to folders are not followed, so a loop of links cannot run forever.
         if p.is_dir() && !p.is_symlink() {
-            collect(&p, out);
-        } else if p.is_file() && is_supported_archive_path(&p) {
+            collect(&p, out, suffix);
+        } else if p.is_file() && is_supported_archive_path(&p) && !is_output(&p, suffix) {
             out.push(p);
         }
     }
+}
+
+/// Whether the name is one the core gives an output: `<name><suffix>.<ext>`, or `<name><suffix>(<n>).<ext>` when
+/// Keep Both added a number.
+fn is_output(path: &Path, suffix: &str) -> bool {
+    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
+    let numbered = stem
+        .strip_suffix(')')
+        .and_then(|s| s.rsplit_once('('))
+        .filter(|(_, n)| !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()))
+        .map(|(head, _)| head);
+    !suffix.is_empty() && (stem.ends_with(suffix) || numbered.is_some_and(|h| h.ends_with(suffix)))
 }
 
 /// Paths in pasted text: one per line, with or without quotes (Windows' "Copy as path"), or as file:// URIs (file
@@ -306,14 +319,22 @@ mod tests {
         let dir = std::env::temp_dir().join("torchio-test-add");
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(dir.join("sub")).unwrap();
-        for f in ["b.cbz", "a.CBR", "notes.txt", "sub/c.epub"] {
+        for f in [
+            "b.cbz",
+            "a.CBR",
+            "notes.txt",
+            "sub/c.epub",
+            "b_new.cbz",
+            "sub/c_new(2).cbz",
+        ] {
             std::fs::write(dir.join(f), b"x").unwrap();
         }
         let mut items = Vec::new();
         assert_eq!(
             add(
                 &mut items,
-                vec![dir.clone(), dir.join("notes.txt"), dir.join("b.cbz")]
+                vec![dir.clone(), dir.join("notes.txt"), dir.join("b.cbz")],
+                "_new"
             ),
             1
         );
@@ -321,6 +342,14 @@ mod tests {
             .iter()
             .map(|i| i.path.file_name().unwrap().to_string_lossy().into_owned())
             .collect();
-        assert_eq!(names, ["a.CBR", "b.cbz", "c.epub"]);
+        assert_eq!(
+            names,
+            ["a.CBR", "b.cbz", "c.epub"],
+            "earlier outputs stay out"
+        );
+        add(&mut items, vec![dir.join("b_new.cbz")], "_new");
+        assert_eq!(items.len(), 4, "a file chosen on its own goes in");
+        assert!(!is_output(Path::new("x(2).cbz"), ""));
+        assert!(!is_output(Path::new("Vol (1).cbz"), "_new"));
     }
 }

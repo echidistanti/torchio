@@ -58,6 +58,12 @@ jobs:
       SYSTEM_DEPS_DAV1D_LINK: static
     steps:
       - uses: actions/checkout@v4
+      - name: The tag matches the version in Cargo.toml
+        run: |
+          grep -qx "version = \"${TAG#v}\"" crates/torchio/Cargo.toml || {
+            echo "::error::Tag $TAG does not match the version in crates/torchio/Cargo.toml. Update one of them."
+            exit 1
+          }
       - uses: dtolnay/rust-toolchain@stable
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y nasm meson ninja-build zsync
@@ -85,10 +91,13 @@ jobs:
         run: |
           ls -la out
           if gh release view "$TAG" >/dev/null 2>&1; then
-            # A draft not yet published is rebuilt from this commit, notes included.
-            if [ "$(gh release view "$TAG" --json isDraft -q .isDraft)" = "true" ]; then
-              gh release edit "$TAG" --target "$GITHUB_SHA" --notes-file .github/release-notes.md
+            # A draft not yet published is rebuilt from this commit, notes included. A published release is
+            # never touched: its files must stay the ones built from its tag.
+            if [ "$(gh release view "$TAG" --json isDraft -q .isDraft)" != "true" ]; then
+              echo "::error::$TAG is already published. Use a new tag."
+              exit 1
             fi
+            gh release edit "$TAG" --target "$GITHUB_SHA" --notes-file .github/release-notes.md
             gh release upload "$TAG" out/* --clobber
           else
             gh release create "$TAG" out/* --draft --target "$GITHUB_SHA" --title "Torchio ${TAG#v}" --notes-file .github/release-notes.md

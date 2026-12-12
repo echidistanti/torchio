@@ -130,11 +130,25 @@ pub fn working(done: usize, total: usize) -> String {
 
 pub fn finished(files: usize, before: &str, after: &str, saved: i64) -> String {
     format!(
-        "{} optimized: {before} → {after}, {saved}% smaller",
-        files_count(files)
+        "{} optimized: {before} → {after}, {}",
+        files_count(files),
+        if saved >= 0 {
+            format!("{saved}% smaller")
+        } else {
+            format!("{}% larger", -saved)
+        }
     )
 }
 
 pub fn ending_example(suffix: &str) -> String {
     format!("Volume 1.cbz becomes Volume 1{suffix}.cbz")
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_run_that_grew_says_larger() {
+        assert!(super::finished(2, "1 MB", "900 KB", 10).ends_with("10% smaller"));
+        assert!(super::finished(2, "1 MB", "1.05 MB", -5).ends_with("5% larger"));
+    }
 }

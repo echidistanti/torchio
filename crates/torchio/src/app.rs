@@ -27,6 +27,8 @@ pub struct App {
     started: Instant,
     last: Option<Totals>,
     notice: Option<String>,
+    /// The window was asked to close during a run: it closes once the run has stopped.
+    quit: bool,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
 }
@@ -71,6 +73,7 @@ impl App {
             started: Instant::now(),
             last: None,
             notice: None,
+            quit: false,
             tx,
             rx,
         };
@@ -83,7 +86,7 @@ impl App {
     fn add(&mut self, paths: Vec<PathBuf>) {
         // shortcut: folders are walked on the window's thread; fine for a library on a local disk, move it to
         // the dialog's thread if slow network folders become a case.
-        let refused = job::add(&mut self.items, paths);
+        let refused = job::add(&mut self.items, paths, &self.set.suffix);
         self.notice = (refused > 0).then(|| s::not_supported(refused));
     }
 
@@ -96,6 +99,9 @@ impl App {
                     job::apply(&mut self.items, ev);
                 }
                 Msg::Finished => {
+                    if self.quit {
+                        self.ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                    }
                     if let Some(run) = self.run.take() {
                         job::close_run(&mut self.items, &run);
                         let done = self
@@ -857,6 +863,13 @@ fn anim_filter_label(f: AnimatedWebpResizeFilter) -> &'static str {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        // Closing mid-run would kill the core before it removes its work file, leaving a hidden partial file
+        // next to the comics: stop first, close when the core has returned.
+        if self.run.is_some() && ctx.input(|i| i.viewport().close_requested()) {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.stop();
+            self.quit = true;
+        }
         self.pump();
         ui::track_input_mode(&ctx);
         self.shortcuts(&ctx);

@@ -167,7 +167,12 @@ pub fn resize_image_bytes(
         } else {
             resize_image(img, config)?
         };
-        let encoded = encode_image(processed, fmt, config.jpeg_quality, webp_lossy(config))?;
+        let encoded = encode_image(
+            processed,
+            fmt,
+            config.jpeg_quality,
+            webp_lossy(config, data),
+        )?;
         return Ok((encoded, ext));
     }
 
@@ -196,7 +201,12 @@ pub fn resize_image_bytes(
         resize_image(img, config)?
     };
 
-    let encoded = encode_image(processed, fmt, config.jpeg_quality, webp_lossy(config))?;
+    let encoded = encode_image(
+        processed,
+        fmt,
+        config.jpeg_quality,
+        webp_lossy(config, data),
+    )?;
     Ok((encoded, ext))
 }
 
@@ -499,8 +509,22 @@ pub fn is_animated_webp(data: &[u8]) -> bool {
     webp_anim::is_animated_webp_fast(data)
 }
 
-fn webp_lossy(config: &OptimizeConfig) -> bool {
+/// Lossy WebP when asked for, and for Original when the page was lossy WebP already: re-encoding it lossless
+/// would make it larger (added by Torchio).
+fn webp_lossy(config: &OptimizeConfig, data: &[u8]) -> bool {
     config.output_format == OutputFormat::WebpLossy
+        || (config.output_format == OutputFormat::Original && is_lossy_webp(data))
+}
+
+/// Whether libwebp reads `data` as a lossy WebP (format 1; 2 is lossless, 0 mixed or unknown).
+fn is_lossy_webp(data: &[u8]) -> bool {
+    let mut features = std::mem::MaybeUninit::<libwebp_sys::WebPBitstreamFeatures>::uninit();
+    // SAFETY: as in decode_static_webp: a readable slice, and storage for the C API to fill on success.
+    let status =
+        unsafe { libwebp_sys::WebPGetFeatures(data.as_ptr(), data.len(), features.as_mut_ptr()) };
+    // SAFETY: read only when WebPGetFeatures returned OK, which means it filled the structure.
+    status == libwebp_sys::VP8StatusCode::VP8_STATUS_OK
+        && unsafe { features.assume_init() }.format == 1
 }
 
 /// Encode image to bytes. `jpeg_quality` also sets the quality of lossy WebP.
@@ -516,7 +540,10 @@ fn encode_image(
             buf = encode_jpeg_turbo(&img, jpeg_quality)?;
         }
         ImageFormat::WebP => {
-            buf = encode_webp(&img, webp_lossy.then(|| f32::from(jpeg_quality.clamp(1, 100))))?;
+            buf = encode_webp(
+                &img,
+                webp_lossy.then(|| f32::from(jpeg_quality.clamp(1, 100))),
+            )?;
         }
         ImageFormat::Avif => {
             buf = encode_avif_svt(img)?;
@@ -550,9 +577,13 @@ fn encode_jpeg_turbo(img: &DynamicImage, quality: u8) -> Result<Vec<u8>> {
 /// Lossless when `quality` is None, lossy at that quality otherwise.
 fn encode_webp(img: &DynamicImage, quality: Option<f32>) -> Result<Vec<u8>> {
     match img {
-        DynamicImage::ImageRgb8(image) => {
-            encode_webp_pixels(image.as_raw(), image.width(), image.height(), false, quality)
-        }
+        DynamicImage::ImageRgb8(image) => encode_webp_pixels(
+            image.as_raw(),
+            image.width(),
+            image.height(),
+            false,
+            quality,
+        ),
         DynamicImage::ImageRgba8(image) => {
             encode_webp_pixels(image.as_raw(), image.width(), image.height(), true, quality)
         }
@@ -562,7 +593,13 @@ fn encode_webp(img: &DynamicImage, quality: Option<f32>) -> Result<Vec<u8>> {
         }
         _ => {
             let image = img.to_rgb8();
-            encode_webp_pixels(image.as_raw(), image.width(), image.height(), false, quality)
+            encode_webp_pixels(
+                image.as_raw(),
+                image.width(),
+                image.height(),
+                false,
+                quality,
+            )
         }
     }
 }
@@ -989,6 +1026,28 @@ mod tests {
         let lossy = encode_image(img.clone(), ImageFormat::WebP, 80, true).unwrap();
         let lossless = encode_image(img, ImageFormat::WebP, 80, false).unwrap();
         assert_eq!(&lossy[8..16], b"WEBPVP8 ", "lossy WebP uses the VP8 chunk");
-        assert_eq!(&lossless[8..16], b"WEBPVP8L", "lossless WebP uses the VP8L chunk");
+        assert_eq!(
+            &lossless[8..16],
+            b"WEBPVP8L",
+            "lossless WebP uses the VP8L chunk"
+        );
+    }
+
+    #[test]
+    fn original_keeps_lossy_webp_pages_lossy() {
+        let img = DynamicImage::ImageRgb8(image::RgbImage::from_fn(64, 48, |x, y| {
+            image::Rgb([(x * 4) as u8, (y * 5) as u8, 128])
+        }));
+        let lossy = encode_image(img.clone(), ImageFormat::WebP, 80, true).unwrap();
+        let lossless = encode_image(img, ImageFormat::WebP, 80, false).unwrap();
+        let config = OptimizeConfig {
+            output_format: OutputFormat::Original,
+            ..Default::default()
+        };
+        let (out, ext) = resize_image_bytes(&lossy, "page.webp", &config).unwrap();
+        assert_eq!((ext, &out[8..16]), (".webp", &b"WEBPVP8 "[..]));
+        let (out, _) = resize_image_bytes(&lossless, "page.webp", &config).unwrap();
+        assert_eq!(&out[8..16], b"WEBPVP8L", "a lossless page stays lossless");
+        assert!(!is_lossy_webp(b"not a webp"));
     }
 }

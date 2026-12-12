@@ -31,7 +31,7 @@ How much smaller depends on the scans. The original project reports a whole libr
 
 | Part | Status |
 | --- | --- |
-| Engine, `crates/core` | From cbz-tools-optimizer 0.3.2. One addition: lossy WebP output. |
+| Engine, `crates/core` | From cbz-tools-optimizer 0.3.2, with two changes: lossy WebP output, and *Keep* re-encodes lossy WebP pages as lossy WebP (the original made them lossless, and larger). |
 | Command-line tool, `crates/cli` | From the original, plus the `webp-lossy` format. |
 | Windows GUI (GPUI Kit) and its launcher | Removed. The launcher existed to unpack `dav1d.dll` at run time; dav1d is now linked into the program. |
 | `crates/torchio` | New: the desktop app, in [egui](https://github.com/emilk/egui). |
@@ -44,7 +44,7 @@ Changes to the engine are kept small on purpose, so that new versions of the ori
 - **Opens** ZIP, CBZ, RAR, CBR and image EPUB. RAR, CBR and EPUB come out as CBZ.
 - **Fits pages** to iPad, iPad Air, iPad Pro, Kindle, HD, Full HD, 4K or a custom size, or leaves the size alone. Pages are only ever scaled down.
 - **Writes** JPEG or WebP at the quality you choose, WebP lossless, AVIF, PNG, or keeps each page's own format. Animated GIF and WebP pages become animated WebP, timing kept.
-- **Works on a list.** Add files, whole folders with their subfolders, or paths pasted from a file manager. Each row shows its pages as they are done, then the size before and after. Stop at any moment: finished files stay, unfinished ones are cleaned up.
+- **Works on a list.** Add files, whole folders with their subfolders (files an earlier run wrote there are left out), or paths pasted from a file manager. Each row shows its pages as they are done, then the size before and after. Stop at any moment, or close the window: finished files stay, unfinished ones are cleaned up.
 - **Leaves the originals alone.** The new file gets an ending (`_new` by default) or goes to a folder you choose. If a file with that name exists, Torchio skips it, replaces it or keeps both, as you prefer, and it refuses any setting that would write over an original.
 - **Remembers** your settings. The rest (resize filter, processor cores, animated pages) waits under *Customize*.
 

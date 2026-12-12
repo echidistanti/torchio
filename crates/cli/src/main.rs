@@ -31,7 +31,7 @@ struct Args {
     #[arg(short = 'H', long, default_value_t = 1080, hide_default_value = true)]
     max_height: u32,
 
-    /// Lossy quality (1-100) — used by JPEG output and animated WebP resizing.
+    /// Lossy quality (1-100) — used by JPEG and lossy WebP output and animated WebP resizing.
     #[arg(short, long, default_value_t = 85)]
     quality: u8,
 
